@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SNMP Settings</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin-bottom: .8rem; font-weight: 600; }
+  input, textarea { display: block; width: 100%; padding: .4rem; margin-top: .2rem; box-sizing: border-box; }
+  button { padding: .5rem 1rem; margin-right: .5rem; cursor: pointer; }
+  .success { color: #0a7d2c; } .error { color: #b00020; }
+  li { margin: .3rem 0; }
+</style>
+</head>
+<body>
+<h1>SNMP Settings</h1>
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% for cat, m in msgs %}<p class="{{ cat }}">{{ m }}</p>{% endfor %}
+{% endwith %}
+<form method="post">
+  <label>Host <input name="host" value="{{ cfg.host }}"></label>
+  <label>Port <input name="port" type="text" value="{{ cfg.port }}"></label>
+  <label>Community <input name="community" value="{{ cfg.community }}"></label>
+  <label>Polling interval (seconds) <input name="interval" type="text" value="{{ cfg.interval }}"></label>
+  <label>OIDs (comma-separated)
+    <textarea name="oids" rows="3">{{ cfg.oids }}</textarea></label>
+  <button name="action" value="save">Save</button>
+  <button name="action" value="test">Test SNMP Connection</button>
+</form>
+{% if results %}
+  <h2>Test result</h2>
+  <ul>
+  {% for r in results %}
+    {% if r.ok %}<li style="color:green">&#10004; {{ r.oid }} = {{ r.value }}</li>
+    {% else %}<li style="color:red">&#9888; {{ r.error }}</li>{% endif %}
+  {% endfor %}
+  </ul>
+{% endif %}
+</body>
+</html>
