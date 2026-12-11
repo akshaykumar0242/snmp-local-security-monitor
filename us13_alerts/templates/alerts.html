@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Threshold Breach Incidents — US13</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f6f8fa; color: #1f2328; }
+    .summary { margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; font-size: 14px; }
+    th { background: #eef2f6; }
+    .badge-unack { background: #fff1e5; color: #953800; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+    .badge-ack { background: #dafbe1; color: #116329; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+    button { background: #0969da; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #0550ae; }
+  </style>
+</head>
+<body>
+  <h1>Threshold Breach Incidents</h1>
+  <p class="summary">
+    Total logged incidents: <strong>{{ incidents|length }}</strong> |
+    Unacknowledged: <strong>{{ unacked_count }}</strong>
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Logged At</th>
+        <th>Source</th>
+        <th>Metric</th>
+        <th>Observed / Threshold</th>
+        <th>Message</th>
+        <th>Status</th>
+        <th>Acknowledged At</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in incidents %}
+      <tr>
+        <td>{{ item.id }}</td>
+        <td>{{ item.created_at }}</td>
+        <td>{{ item.source }}</td>
+        <td>{{ item.metric }}</td>
+        <td>{{ item.observed_value }} / {{ item.threshold_value }}</td>
+        <td>{{ item.message }}</td>
+        <td>
+          {% if item.ack_status == 'ACKNOWLEDGED' %}
+            <span class="badge-ack">ACKNOWLEDGED</span>
+          {% else %}
+            <span class="badge-unack">UNACKNOWLEDGED</span>
+          {% endif %}
+        </td>
+        <td>{{ item.acknowledged_at or '-' }}</td>
+        <td>
+          {% if item.ack_status != 'ACKNOWLEDGED' %}
+            <form method="post" action="{{ url_for('us13_alerts.acknowledge_incident', alert_id=item.id) }}">
+              <button type="submit">Acknowledge</button>
+            </form>
+          {% else %}
+            <span>Acknowledged</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="9">No threshold breach incidents logged yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>
