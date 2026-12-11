@@ -7,6 +7,11 @@ import psutil
 from db import get_connection
 from gpu_monitor import get_gpu_metrics
 from incident_manager import record_incident
+from anomaly_detector import (
+    detect_network_spike,
+    detect_unexpected_ports,
+    detect_unusual_processes
+)
 
 
 class MonitorController:
@@ -116,6 +121,53 @@ class MonitorController:
                     actual_value=actual_value,
                     threshold_value=threshold
                 )
+
+        # Detect unusual incoming and outgoing network spikes
+        network_anomalies = detect_network_spike(
+            network_in,
+            network_out
+        )
+
+        for anomaly in network_anomalies:
+            record_incident(
+                incident_type="NETWORK_SPIKE",
+                metric_name=anomaly["metric"],
+                severity="WARNING",
+                message=anomaly["message"],
+                actual_value=anomaly["actual_value"],
+                threshold_value=anomaly["baseline_average"]
+            )
+
+        # Detect unexpected TCP listening ports
+        port_anomalies = detect_unexpected_ports(
+            expected_ports={80, 443, 5000}
+        )
+
+        for anomaly in port_anomalies:
+            record_incident(
+                incident_type="UNEXPECTED_PORT",
+                metric_name=f"port_{anomaly['port']}",
+                severity="WARNING",
+                message=anomaly["message"],
+                actual_value=anomaly["port"],
+                threshold_value=None
+            )
+
+        # Detect unusual process activity
+        process_anomalies = detect_unusual_processes()
+
+        for anomaly in process_anomalies:
+            record_incident(
+                incident_type="UNUSUAL_PROCESS",
+                metric_name=f"process_{anomaly['pid']}",
+                severity="WARNING",
+                message=anomaly["message"],
+                actual_value=max(
+                    anomaly["cpu_percent"],
+                    anomaly["memory_percent"]
+                ),
+                threshold_value=None
+            )
 
         return current_net
 

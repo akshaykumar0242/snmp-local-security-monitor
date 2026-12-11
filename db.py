@@ -24,6 +24,40 @@ def get_connection():
     return conn
 
 
+def get_recent_metrics(limit=30):
+    """Retrieve recent monitoring readings from SQLite."""
+
+    limit = int(limit)
+
+    if limit < 1:
+        raise ValueError("Limit must be greater than zero.")
+
+    conn = get_connection()
+
+    try:
+        rows = conn.execute("""
+            SELECT
+                id,
+                timestamp,
+                cpu_usage,
+                ram_usage,
+                network_in,
+                network_out,
+                gpu_utilization,
+                gpu_memory_used,
+                gpu_memory_total
+            FROM metrics
+            ORDER BY timestamp DESC, id DESC
+            LIMIT ?
+        """, (limit,)).fetchall()
+
+        # Return readings in chronological order
+        return [dict(row) for row in reversed(rows)]
+
+    finally:
+        conn.close()
+
+
 def init_db():
     """Initialize database and create required tables."""
 
