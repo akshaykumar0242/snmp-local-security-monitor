@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monitoring History &amp; Incident Logs</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 24px; }
+    .box { max-width: 1100px; margin: 0 auto; }
+    .filters, .table-wrap { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    input, select, button, a.btn { padding: 8px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; text-decoration: none; }
+    button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #334155; text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Monitoring History &amp; Incident Logs ({{ total_count }})</h2>
+    <div class="filters">
+      <form method="GET" action="/history" class="row">
+        <div><label>Start</label><br><input type="datetime-local" name="start" value="{{ filters.start }}"></div>
+        <div><label>End</label><br><input type="datetime-local" name="end" value="{{ filters.end }}"></div>
+        <div>
+          <label>Category</label><br>
+          <select name="category">
+            <option value="all" {% if filters.category == 'all' %}selected{% endif %}>All</option>
+            <option value="history" {% if filters.category == 'history' %}selected{% endif %}>Monitoring History</option>
+            <option value="incident" {% if filters.category == 'incident' %}selected{% endif %}>Incident Logs</option>
+          </select>
+        </div>
+        <div>
+          <label>Type</label><br>
+          <select name="log_type">
+            <option value="all" {% if filters.log_type == 'all' %}selected{% endif %}>All Types</option>
+            {% for t in available_types %}
+            <option value="{{ t }}" {% if filters.log_type|lower == t|lower %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div><button type="submit">Filter</button> <a class="btn" href="/history">Reset</a></div>
+      </form>
+    </div>
+    <div class="table-wrap">
+      {% if records %}
+      <table>
+        <thead><tr><th>ID</th><th>Timestamp</th><th>Category</th><th>Type</th><th>Severity</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td>{{ r.id }}</td>
+            <td>{{ r.timestamp }}</td>
+            <td>{{ r.category }}</td>
+            <td>{{ r.log_type }}</td>
+            <td>{{ r.severity }}</td>
+            <td>{{ r.summary }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No records match the selected filters.</p>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
