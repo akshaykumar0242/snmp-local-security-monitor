@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Health & Incident Reports</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #334155; padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.6rem; color: #38bdf8; }
+    .meta { color: #94a3b8; font-size: 0.9rem; margin-top: 4px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-csv { background: #10b981; color: #06281e; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .filter-bar { background: #1e293b; padding: 16px; border-radius: 10px; margin-bottom: 24px; display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .filter-group { display: flex; flex-direction: column; gap: 6px; }
+    .filter-group label { font-size: 0.8rem; color: #94a3b8; }
+    .filter-group input { background: #0f172a; border: 1px solid #475569; color: #f8fafc; padding: 8px 10px; border-radius: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    .card-title { font-size: 0.85rem; color: #94a3b8; margin-bottom: 8px; }
+    .card-value { font-size: 1.6rem; font-weight: 700; color: #f8fafc; }
+    .card-sub { font-size: 0.85rem; color: #38bdf8; margin-top: 6px; }
+    .alert-highlight { color: #f87171; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; margin-bottom: 24px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+    th { background: #0f172a; color: #94a3b8; font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #334155; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>System Health &amp; Incident Reports</h1>
+        <div class="meta">Generated: {{ report.generated_at }} | Samples Analyzed: {{ report.device_summary.sample_count }}</div>
+      </div>
+      <div class="actions">
+        <a href="/" class="btn btn-secondary">Dashboard</a>
+        <a href="/reports/export.csv?start_time={{ report.filters.start_time }}&amp;end_time={{ report.filters.end_time }}" class="btn btn-csv">Download CSV Report</a>
+      </div>
+    </div>
+    <form class="filter-bar" method="GET" action="/reports">
+      <div class="filter-group">
+        <label for="start_time">Start Timestamp</label>
+        <input type="text" id="start_time" name="start_time" value="{{ report.filters.start_time }}" placeholder="2026-12-11 00:00:00" />
+      </div>
+      <div class="filter-group">
+        <label for="end_time">End Timestamp</label>
+        <input type="text" id="end_time" name="end_time" value="{{ report.filters.end_time }}" placeholder="2026-12-11 23:59:59" />
+      </div>
+      <button type="submit" class="btn btn-primary">Filter Report</button>
+      <a href="/reports" class="btn btn-secondary">Reset</a>
+    </form>
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">CPU Usage (Avg / Peak)</div>
+        <div class="card-value">{{ report.device_summary.avg_cpu_percent }}%</div>
+        <div class="card-sub">Peak: {{ report.device_summary.peak_cpu_percent }}%</div>
+      </div>
+      <div class="card">
+        <div class="card-title">RAM Usage (Avg / Peak)</div>
+        <div class="card-value">{{ report.device_summary.avg_ram_percent }}%</div>
+        <div class="card-sub">Peak: {{ report.device_summary.peak_ram_percent }}%</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Network In (Avg / Peak)</div>
+        <div class="card-value">{{ report.device_summary.avg_net_in_kbps }} KB/s</div>
+        <div class="card-sub">Peak: {{ report.device_summary.peak_net_in_kbps }} KB/s</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Network Out (Avg / Peak)</div>
+        <div class="card-value">{{ report.device_summary.avg_net_out_kbps }} KB/s</div>
+        <div class="card-sub">Peak: {{ report.device_summary.peak_net_out_kbps }} KB/s</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Total Breach Alerts</div>
+        <div class="card-value alert-highlight">{{ report.incident_summary.total_alerts }}</div>
+        <div class="card-sub">{% for k, v in report.incident_summary.by_metric.items() %}{{ k }}: {{ v }}{% if not loop.last %} | {% endif %}{% else %}No recorded breaches{% endfor %}</div>
+      </div>
+    </div>
+    <h2>Recorded Breach Incidents</h2>
+    <table>
+      <thead>
+        <tr><th>Timestamp</th><th>Metric</th><th>Severity</th><th>Value</th><th>Threshold</th><th>Details</th></tr>
+      </thead>
+      <tbody>
+        {% for inc in report.incident_summary.recent_incidents %}
+        <tr>
+          <td>{{ inc.timestamp }}</td>
+          <td><span class="badge">{{ inc.metric }}</span></td>
+          <td>{{ inc.severity }}</td>
+          <td>{{ inc.value }}</td>
+          <td>{{ inc.threshold }}</td>
+          <td>{{ inc.message }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center; color:#94a3b8;">No incidents found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
